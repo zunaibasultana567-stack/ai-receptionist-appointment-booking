@@ -1,0 +1,420 @@
+{
+  "name": "AI Receptionist - Appointment Booking",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "012f9df3-f76a-417a-8ecd-0a45c9851b09",
+              "leftValue": "={{ $json.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "f9870d98-2bfe-4d9e-a4df-ae0a82e61ee7",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "check-availability",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -32,
+        0
+      ],
+      "id": "efd98229-bf25-4326-b43f-7c7fa3fb6d5d",
+      "name": "Incoming Check Webhook",
+      "webhookId": "9a9165ca-58b9-457c-af3e-b1ba0144eeff"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR",
+          "mode": "list",
+          "cachedResultName": "zunaibasultana567@gmail.com"
+        },
+        "timeMin": "=={{ $json.body.preferred_start_time }}",
+        "timeMax": "=={{ $json.body.preferred_end_time }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "64c61fa9-d34f-4ade-9087-f8d62d5d4a14",
+      "name": "Check Existing Appointments",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Your googleCalendarOAuth2Api credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"available\": false,\n  \"message\": \"The requested time slot is busy. Please choose another time.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        96
+      ],
+      "id": "16f8b7bb-3605-4420-849d-e68bf4911b15",
+      "name": "Send Slot Booked"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"available\": true,\n  \"message\": \"The requested time slot is available.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "0674ee1d-d0a4-4a3e-9ed0-8cda77e640cb",
+      "name": "Send Slot Available Response"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "book-appointment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        1104,
+        128
+      ],
+      "id": "b0a1c9dc-ed9b-4860-83f1-17b16f5f9e1e",
+      "name": "Incoming Booking Webhook",
+      "webhookId": "c2e4255a-82a3-4d54-8cbf-d34ba8bc3f26"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR",
+          "mode": "list",
+          "cachedResultName": "AI recepionist"
+        },
+        "start": "={{ DateTime.fromISO($json.body.preferred_start_time).toISO() }}",
+        "end": "={{ DateTime.fromISO($json.body.preferred_end_time).toISO() }}",
+        "additionalFields": {
+          "description": "=Phone: {{ $json.body.phone }}\nEmail: {{ $json.body.email }}\nNotes: {{ $json.body.notes }}",
+          "summary": "=Meeting with {{ $json.body.full_name }} - {{ $json.body.purpose }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1328,
+        128
+      ],
+      "id": "490850b1-94b5-4cd7-acfd-4001cdb04b4c",
+      "name": "Create Calendar Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Your googleCalendarOAuth2Api credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_DOCUMENT_ID",
+          "mode": "list",
+          "cachedResultName": "AI Receptionist Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Phone Number": "={{ $('Incoming Booking Webhook').item.json.body.phone }}",
+            "Full Name": "={{ $('Incoming Booking Webhook').item.json.body.full_name }}",
+            "Email": "={{ $('Incoming Booking Webhook').item.json.body.email }}",
+            "Meeting Purpose": "={{ $('Incoming Booking Webhook').item.json.body.purpose }}",
+            "Preferred Date": "={{ DateTime.fromISO($('Incoming Booking Webhook').item.json.body.preferred_start_time).toFormat('dd-MM-yyyy') }}",
+            "Preferred Time": "={{ DateTime.fromISO($('Incoming Booking Webhook').item.json.body.preferred_start_time).toFormat('hh:mm a') }}",
+            "Confirmed Meeting Date": "={{ DateTime.fromISO($('Incoming Booking Webhook').item.json.body.preferred_start_time).toFormat('dd-MM-yyyy') }}",
+            "Confirmed Meeting Time": "={{ DateTime.fromISO($('Incoming Booking Webhook').item.json.body.preferred_start_time).toFormat('h:mm a') }}",
+            "Calendar Event ID": "={{ $('Create Calendar Event').item.json.id }}\n```",
+            "Additional Notes": "={{ $('Incoming Booking Webhook').item.json.body.notes }}",
+            "Status": "Booked",
+            "Date/Time of Call": "={{ DateTime.now().toFormat('dd-MM-yyyy hh:mm a') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone Number",
+              "displayName": "Phone Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Meeting Purpose",
+              "displayName": "Meeting Purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Preferred Date",
+              "displayName": "Preferred Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Preferred Time",
+              "displayName": "Preferred Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Confirmed Meeting Date",
+              "displayName": "Confirmed Meeting Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Confirmed Meeting Time",
+              "displayName": "Confirmed Meeting Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Calendar Event ID",
+              "displayName": "Calendar Event ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Additional Notes",
+              "displayName": "Additional Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date/Time of Call",
+              "displayName": "Date/Time of Call",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1600,
+        112
+      ],
+      "id": "3b10da7c-7a98-4af1-9f16-319cea94ead2",
+      "name": "Save Appointment to Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Your googleSheetsOAuth2Api credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"success\",\n  \"message\": \"Appointment booked successfully\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1840,
+        96
+      ],
+      "id": "97ce99d4-74ad-46d3-9eaa-cb10f1a6abf5",
+      "name": "Send Booking Confirmation Response"
+    }
+  ],
+  "connections": {
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send Slot Available Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Slot Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incoming Check Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check Existing Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing Appointments": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incoming Booking Webhook": {
+      "main": [
+        [
+          {
+            "node": "Create Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Save Appointment to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Appointment to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Booking Confirmation Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Booking Confirmation Response": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
