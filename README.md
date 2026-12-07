@@ -1,5 +1,7 @@
 # 📞 AI Receptionist: Appointment Booking API (n8n)
 
+![AI Voice Receptionist banner](receptionist-banner.jpg)
+
 The booking backend for an AI receptionist (voice agent or chatbot). It exposes two webhooks: one to **check if a time slot is free**, and one to **book the appointment**. Bookings go into Google Calendar and are recorded in Google Sheets.
 
 Built with **n8n**, **Google Calendar** and **Google Sheets**.
@@ -30,6 +32,14 @@ Webhook 2: Book slot
       ▼
 Create calendar event → Save to Google Sheets → Respond: booking confirmed
 ```
+
+### 🧩 Workflow in n8n
+
+![AI Voice Receptionist n8n workflow](receptionist-workflow.png)
+
+## 🎬 Demo Video
+
+▶️ **[Watch the demo video](receptionist-demo.mp4)**
 
 ## 🛠️ Tech Stack
 
