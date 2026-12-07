@@ -37,10 +37,6 @@ Create calendar event → Save to Google Sheets → Respond: booking confirmed
 
 ![AI Voice Receptionist n8n workflow](receptionist-workflow.png)
 
-## 🎬 Demo Video
-
-▶️ **[Watch the demo video](receptionist-demo.mp4)**
-
 ## 🛠️ Tech Stack
 
 | Tool | Used for |
